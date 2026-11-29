@@ -136,6 +136,20 @@ h1{font-size:22px;margin:26px 4px 6px}
 .empty{padding:22px 0;text-align:center;color:var(--faint);font-size:13px}
 details.hd summary{cursor:pointer}
 .ich{margin:-2px 0 8px;padding-bottom:6px;border-bottom:1px solid var(--line)}.ich span{display:block;font-size:11px;color:var(--faint);margin-top:-2px}
+.sti{display:flex;gap:12px;align-items:flex-start;padding:13px 0;border-bottom:1px solid var(--line)}
+.stl{width:10px;height:10px;border-radius:50%;margin-top:6px;flex:none;display:inline-block}
+.stl.hi{background:var(--warn);box-shadow:0 0 0 4px var(--warnsoft)}.stl.mid{background:#F7B928;box-shadow:0 0 0 4px #FEF5DC}.stl.ok{background:var(--ok);box-shadow:0 0 0 4px var(--oksoft)}
+.stb{flex:1;min-width:0}.stb em{display:block;font-style:normal;font-size:11px;font-weight:700;color:var(--faint);margin-bottom:2px}
+.stb b{display:block;font-size:14.5px;line-height:1.45}.stb p{font-size:12.5px;color:var(--sub);line-height:1.6;margin:4px 0 0}
+.stn{font-style:normal;background:var(--warn);color:#fff;border-radius:999px;padding:0 6px;font-size:11px;margin-left:3px}.chip.on .stn{background:#fff;color:var(--warn)}
+.stlg{display:flex;gap:14px;font-size:11px;color:var(--faint);margin-top:12px}.stlg span{display:flex;align-items:center;gap:6px}.stlg .stl{margin:0;width:8px;height:8px;box-shadow:none}
+.hst{display:flex;gap:10px;align-items:flex-start;padding:9px 0;border-bottom:1px solid var(--line)}
+.hst i{width:8px;height:8px;border-radius:50%;background:var(--warn);margin-top:6px;flex:none}.hst i.on{background:var(--ok)}
+.hst b{display:block;font-size:14px}.hst span{font-size:12px;color:var(--faint)}
+.chw{position:relative;touch-action:pan-y;-webkit-user-select:none;user-select:none}
+.chtip{position:absolute;top:-6px;left:0;display:none;pointer-events:none;background:var(--ink);color:#fff;border-radius:10px;padding:6px 10px;font-size:11.5px;line-height:1.5;white-space:nowrap;box-shadow:0 4px 12px rgba(0,0,0,.18);z-index:2}
+.chw.on .chtip{display:block}.chtip em{display:block;font-style:normal;color:#B7C2CC;font-size:10.5px}
+.chtip span{display:flex;align-items:center;gap:5px}.chtip i{width:7px;height:7px;border-radius:50%;display:inline-block}.chtip b{font-variant-numeric:tabular-nums}
 .lgd{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:12px;color:var(--sub);margin-top:4px}
 .lgd span{display:flex;align-items:center;gap:5px}.lgd i{width:10px;height:3px;border-radius:2px;display:inline-block}.lgd b{color:var(--text)}
 </style>
@@ -361,24 +375,49 @@ const mL = k => (+k.slice(5))+'월';
 const chg = (d, pv, inv) => d==null ? '' : !d ? '<span class="chg z">변동 없음</span>' : `<span class="chg ${(inv?d<0:d>0)?'up':'down'}">${d>0?'▲':'▼'} ${shortW(Math.abs(d))}${pv?` ${(d/pv*100>0?'+':'')}${(d/pv*100).toFixed(1)}%`:''}</span>`;
 function tabBar(){ return `<nav class="tabs">${TABS.map(([id,n,ic])=>`<button class="${tab===id?'on':''}" data-tab="${id}"><svg viewBox="0 0 24 24">${ic}</svg>${n}</button>`).join('')}</nav>`; }
 function noView(){ return `<div class="note"><b>아직 PC에서 자산 요약을 못 받았어요.</b> PC의 자산관리 도구를 한 번 열면(또는 새로 고침하면) 자동으로 올라와요.</div>`; }
+let pst = 'core';
+const ST_CN = {save:['아끼기','🧾'], grow:['불리기','📈'], move:['갈아타기','🏡'], side:['부수입','🪙']};
+function vStrat(V){
+  const all=V.strat||[], rk={hi:0,mid:1,ok:2};
+  if(!all.length) return `<div class="card"><div class="lb">💡 자산 늘리기 전략 노트</div><div class="empty">PC 자산관리 툴을 한 번 새로 고침하면 여기에 떠요</div></div>`;
+  const core=Object.keys(ST_CN).map(c=>all.filter(x=>x.c===c).sort((a,b)=>rk[a.lv]-rk[b.lv])[0]).filter(Boolean).sort((a,b)=>rk[a.lv]-rk[b.lv]);
+  const list=pst==='core'?core:all.filter(x=>x.c===pst).sort((a,b)=>rk[a.lv]-rk[b.lv]), cnt=c=>all.filter(x=>x.c===c&&x.lv==='hi').length;
+  return `<div class="card"><div class="lb">💡 자산 늘리기 전략 노트</div><div style="font-size:11.5px;color:var(--faint);margin-top:2px">내 기록과 내가 정한 원칙으로 만든 점검 목록 · 매수·매도 지시가 아니에요</div>
+    <div class="chips"><button class="chip ${pst==='core'?'on':''}" data-pst="core">핵심</button>${Object.entries(ST_CN).map(([k,[n,e]])=>`<button class="chip ${pst===k?'on':''}" data-pst="${k}">${e} ${n}${cnt(k)?` <i class="stn">${cnt(k)}</i>`:''}</button>`).join('')}</div>
+    ${list.map(x=>`<div class="sti"><span class="stl ${x.lv}"></span><div class="stb">${pst==='core'?`<em>${ST_CN[x.c][1]} ${ST_CN[x.c][0]}</em>`:''}<b>${esc(x.t)}</b><p>${esc(x.why)}</p></div></div>`).join('') || '<div class="empty">아직 판단할 기록이 부족해요</div>'}
+    <div class="stlg"><span><i class="stl hi"></i>먼저 챙기기</span><span><i class="stl mid"></i>살펴보기</span><span><i class="stl ok"></i>잘하는 중</span></div></div>`;
+}
 function vHome(V){
-  const M=V.months||[], last=M.find(m=>m[0]===V.lc)||M[M.length-2]||M[M.length-1], prev=M[M.indexOf(last)-1], nowM=M[M.length-1];
+  const M=V.months||[], last=M.find(m=>m[0]===V.lc)||M[M.length-2]||M[M.length-1], prev=M[M.indexOf(last)-1], nowM=M[M.length-1], H=V.home||{};
   const bars=M.slice(-6), mx=Math.max(...bars.map(m=>m[1])), mn=Math.min(...bars.map(m=>m[1])), base=mn-((mx-mn)||Math.abs(mx)*.02)*1.2;
-  const C=calc();
-  return `<div class="ttl">홈 <small>${V.at?new Date(V.at).toLocaleString('ko-KR',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'})+' PC 기준':''}</small></div>
-    <div class="hero"><div class="lb">순자산 · ${mL(last[0])} 말 결산</div><div class="big">${won(last[1])}</div>
-      <div class="d">${prev?`${mL(prev[0])} 말보다 <b>${(last[1]-prev[1]>=0?'+':'')+won(last[1]-prev[1])}</b>`:''}</div>
-      <div class="now">${mL(nowM[0])} 진행 중 · 지금 값 ${shortW(nowM[1])}</div>
-      <div class="bars">${bars.map((m,i)=>{ const d=i?m[1]-bars[i-1][1]:null, h=Math.max(8,(m[1]-base)/((mx-base)||1)*84); return `<div class="${i===bars.length-1?'open':m[0]===V.lc?'last':''}"><b>${shortW(m[1])}</b><i style="height:${h}px"></i><span>${mL(m[0])}${i===bars.length-1?'*':''}</span>${d!=null?`<em class="${d>=0?'up':'down'}">${d>=0?'+':''}${shortW(d)}</em>`:''}</div>`; }).join('')}</div></div>
-    ${C.cur?`<div class="top"><div class="card" style="margin:0"><div class="lb">오늘 쓸 수 있는 돈</div><div class="v">${won(C.todayLeft)}</div><div class="s">하루 한도 ${won(C.perDay)}</div></div><div class="card" style="margin:0"><div class="lb">이번 달 남은 예산</div><div class="v" style="${C.monthLeft<0?'color:var(--warn)':''}">${won(C.monthLeft)}</div><div class="s">남은 ${C.remain}일</div></div></div>`:''}
-    ${V.scn?`<div class="card" style="font-size:13.5px;line-height:1.6"><span class="sig z" style="margin-right:6px">시장</span>${esc(V.scn)}</div>`:''}
-    ${(V.strat||[]).length?(()=>{ const rk={hi:0,mid:1,ok:2}, CN={save:'🧾 아끼기',grow:'📈 불리기',move:'🏡 갈아타기',side:'🪙 부수입'};
-      const core=Object.keys(CN).map(c=>V.strat.filter(x=>x.c===c).sort((a,b)=>rk[a.lv]-rk[b.lv])[0]).filter(Boolean).sort((a,b)=>rk[a.lv]-rk[b.lv]);
-      return `<div class="card"><div class="lb" style="margin-bottom:4px">💡 전략 노트 <span style="font-weight:500">(내 기록·원칙으로 만든 점검, 매매 지시 아님)</span></div>${core.map(x=>`<div class="li" style="align-items:flex-start"><span class="dot ${x.lv==='hi'?'warn':x.lv==='ok'?'ok':''}" style="margin-top:6px;${x.lv==='mid'?'background:#F7B928':''}"></span><div class="t"><span style="font-size:11px;font-weight:700">${CN[x.c]}</span><b style="white-space:normal">${esc(x.t)}</b><span style="display:block;line-height:1.55;color:var(--sub)">${esc(x.why)}</span></div></div>`).join('')}</div>`; })():''}
-    <div class="card"><div class="lb" style="margin-bottom:4px">다가오는 일정</div>${(V.ev||[]).map(e=>`<div class="li"><span class="dd ${e.n<=7?'soon':''}">${e.n===0?'오늘':e.n>0?'D-'+e.n:'D+'+(-e.n)}</span><div class="t"><b>${esc(e.t)}</b><span>${+e.d.slice(5,7)}/${+e.d.slice(8)} · ${esc(e.s||'')}</span></div></div>`).join('')||'<div class="empty">45일 안 일정이 없어요</div>'}</div>
-    <div class="card"><div class="lb" style="margin-bottom:4px">할 일 <span style="font-weight:500">(고치기는 PC에서)</span></div>${(V.todo||[]).map(t=>`<div class="li"><span class="dot ${t.lv==='warn'?'warn':''}"></span><div class="t" style="white-space:normal"><b style="white-space:normal;font-weight:600">${esc(t.t)}</b></div></div>`).join('')}
-      ${(V.goals||[]).filter(g=>!g.done).slice(0,5).map(g=>`<div class="li"><span class="dot" style="background:var(--accent)"></span><div class="t"><b style="white-space:normal;font-weight:600">${g.imp?'<span class="sig m">중요</span> ':''}${esc(g.t)}</b>${g.due?`<span>${esc(g.due)}</span>`:''}</div></div>`).join('')}
-      ${!(V.todo||[]).length&&!(V.goals||[]).filter(g=>!g.done).length?'<div class="empty">할 일이 없어요 👍</div>':''}</div>`;
+  const C=calc(), dd=d=>`${+d.slice(5,7)}/${+d.slice(8)}`;
+  const hero=`<div class="hero"><div class="lb">순자산 · ${mL(last[0])} 말 결산</div><div class="big">${won(last[1])}</div>
+      <div class="d">${prev?`${mL(prev[0])} 말보다 <b>${(last[1]-prev[1]>=0?'+':'')+won(last[1]-prev[1])}</b>`:'전월 기록 없음'}${H.A?` · 총자산 ${shortW(H.A)} · 부채 ${shortW(H.D)}`:''}</div>
+      <div class="now">${mL(nowM[0])} 진행 중 · 지금 시세로 ${shortW(nowM[1])} (결산 전 임시값)</div>
+      <div class="bars">${bars.map((m,i)=>{ const d=i?m[1]-bars[i-1][1]:null, h=Math.max(8,(m[1]-base)/((mx-base)||1)*84); return `<div class="${i===bars.length-1?'open':m[0]===V.lc?'last':''}"><b>${shortW(m[1])}</b><i style="height:${h}px"></i><span>${mL(m[0])}${i===bars.length-1?'*':''}</span>${d!=null?`<em class="${d>=0?'up':'down'}">${d>=0?'+':''}${shortW(d)}</em>`:''}</div>`; }).join('')}</div>
+      <div class="now" style="margin-top:8px">막대 위 = 순자산 · 아래 = 전월 대비 · * 진행 중</div></div>`;
+  const market=V.scn?`<div class="card" style="font-size:13.5px;line-height:1.6"><span class="sig z" style="margin-right:6px">시장</span>${esc(V.scn)}</div>`:'';
+  const used=C.cur?C.tot-C.monthLeft:(H.used||0), tot=C.cur?C.tot:(H.tot||0), pct=tot?Math.min(100,Math.round(used/tot*100)):0;
+  const money=`<div class="card"><div class="lb">이번 달 돈</div>
+    <div class="lb" style="margin-top:10px;font-weight:500">오늘 쓸 수 있는 돈</div><div style="font-size:28px;font-weight:700;letter-spacing:-.6px;font-variant-numeric:tabular-nums">${C.cur?won(C.todayLeft):'-'}</div>
+    <div style="font-size:12px;color:var(--faint)">${C.cur?`하루 한도 ${won(C.perDay)}${C.todaySpent?` · 오늘 ${won(C.todaySpent)} 씀`:''}`:'PC 툴을 열면 이번 달 예산이 올라와요'}</div>
+    <div class="bar" style="height:8px;margin-top:12px"><i style="width:${pct}%;background:${used>tot?'var(--warn)':'var(--ink)'}"></i></div>
+    <div style="display:flex;justify-content:space-between;font-size:12.5px;color:var(--sub);margin-top:6px"><span>쓴 돈 <b style="color:var(--text)">${won(used)}</b></span><span>예산 ${tot?won(tot):'-'}</span></div>
+    <div class="kv" style="grid-template-columns:1fr 1fr 1fr"><div><div class="lb">남은 자유 지출</div><b style="${C.freeAvail<0?'color:var(--warn)':''}">${C.cur?shortW(C.freeAvail):'-'}</b></div><div><div class="lb">남은 날</div><b>${C.cur?C.remain+'일':'-'}</b></div><div><div class="lb">이번 달 수입</div><b>${H.inc?shortW(H.inc):'-'}</b></div></div></div>`;
+  const sched=`<div class="card"><div class="lb" style="margin-bottom:4px">다가오는 일정 <span style="font-weight:500">60일 안</span></div>${(V.ev||[]).map(e=>`<div class="li"><span class="dd ${e.n<=7?'soon':''}">${e.n===0?'오늘':e.n>0?'D-'+e.n:'D+'+(-e.n)}</span><div class="t"><b>${esc(e.t)}</b><span>${dd(e.d)} · ${esc(e.s||'')}</span></div></div>`).join('')||'<div class="empty">60일 안에 잡힌 일정이 없어요</div>'}</div>`;
+  const T=V.todo||[], G=(V.goals||[]).filter(g=>!g.done);
+  const todo=`<div class="card"><div class="lb" style="margin-bottom:4px">할 일 <span style="font-weight:500">${T.length?`점검 ${T.length}건`:'점검 이상 없음'}${G.length?` · 이달 목표 ${G.length}개 남음`:''} · 고치기는 PC에서</span></div>
+    ${T.map(t=>`<div class="li"><span class="dot ${t.lv==='warn'?'warn':''}"></span><div class="t"><b style="white-space:normal;font-weight:600">${esc(t.t)}</b></div>${t.b?`<span class="dd">${esc(t.b)}</span>`:''}</div>`).join('')}
+    ${G.slice(0,3).map(g=>`<div class="li"><span class="dot" style="background:var(--accent)"></span><div class="t"><b style="white-space:normal;font-weight:600">${g.imp?'<span class="sig m">중요</span> ':''}${esc(g.t)}</b>${g.due?`<span>${esc(g.due)}</span>`:''}</div></div>`).join('')}
+    ${!T.length&&!G.length?'<div class="empty">할 일이 없어요 👍</div>':''}</div>`;
+  const IN=H.inbox||[];
+  const inbox=H.inbox?`<div class="card"><div class="lb" style="margin-bottom:4px">자동으로 들어온 내역 확인 <span style="font-weight:500">${H.inboxN?H.inboxN+'건 확인 전 · 정리는 PC 홈에서':''}</span></div>
+    ${IN.map(t=>{ const c=catOf(t.c); return `<div class="li"><div class="t"><b>${esc(t.m||'(메모 없음)')}</b><span>${dd(t.d)} · ${esc(t.s)}</span></div><div class="r"><b>${won(t.a)}</b><span class="sig ${t.c==='unc'?'m':'z'}">${c.e} ${esc(c.n)}</span></div></div>`; }).join('') || '<div class="empty">확인할 내역이 없어요 👍</div>'}
+    ${H.inboxN>8?`<div style="font-size:12px;color:var(--faint);margin-top:6px">그 밖에 ${H.inboxN-8}건</div>`:''}</div>`:'';
+  const auto=H.auto?`<div class="card"><div class="lb" style="margin-bottom:4px">자동 기록</div>${H.auto.map(([ok,t,s])=>`<div class="hst"><i class="${ok?'on':''}"></i><div><b>${esc(t)}</b><span>${esc(s)}</span></div></div>`).join('')}
+    ${(H.cash||[]).length?`<div class="lb" style="margin:10px 0 2px">통장 잔액 → 현금</div>${H.cash.map(r=>`<div class="li" style="padding:8px 0"><div class="t"><b style="font-size:13.5px">${esc(r.a)}</b><span>${dd(r.d)} 알림 기준${r.on?' · 현금에 반영 중':''}</span></div><div class="r"><b style="font-size:13.5px">${won(r.b)}</b></div></div>`).join('')}`:''}</div>`:'';
+  return `<div class="ttl">홈 <small>${V.at?new Date(V.at).toLocaleString('ko-KR',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'})+' PC 기준':''}</small></div>`
+    + hero + market + vStrat(V) + money + sched + todo + inbox + auto;
 }
 function vAsset(V){
   const G=(aMode==='now'?V.gNow:V.gLast)||[], M=V.months||[];
@@ -416,17 +455,42 @@ function chartSvg(c, H=150){
   c.s.forEach((z,i)=>{ const r=z.r&&left.length?rr:rl; if(!r) return; let d='', pen=false; z.d.forEach((v,j)=>{ if(v==null){ pen=false; return; } d+=(pen?'L':'M')+X(j,z.d.length).toFixed(1)+' '+Y(v,r).toFixed(1); pen=true; });
     g += `<path d="${d}" fill="none" stroke="${PAL[i%PAL.length]}" stroke-width="2" ${z.r&&left.length?'stroke-dasharray="5 3"':''} stroke-linejoin="round"/>`; });
   const z0=c.s[0]; g += `<text x="${L}" y="${H-4}" font-size="10" fill="#8595A4">${lblAt(z0,0)}</text><text x="${W-R}" y="${H-4}" font-size="10" fill="#8595A4" text-anchor="end">${lblAt(z0,z0.d.length-1)}</text>`;
-  return `<svg viewBox="0 0 ${W} ${H}" width="100%" height="${H}">${g}</svg>`;
+  const id = CHS.push({c, W, H, L, R, X, Y, rl, rr, left, unit:c.unit||''}) - 1;
+  g += `<g class="chx" style="display:none"><line y1="${T}" y2="${H-B}" stroke="#0A1317" stroke-width="1" stroke-dasharray="2 2"/>${c.s.map((z,i)=>`<circle r="4" fill="#fff" stroke="${PAL[i%PAL.length]}" stroke-width="2.5"/>`).join('')}</g>`;
+  return `<div class="chw" data-ch="${id}"><svg viewBox="0 0 ${W} ${H}" width="100%" height="${H}">${g}</svg><div class="chtip"></div></div>`;
 }
+// 그래프를 누르거나 손가락으로 밀면 그 시점 값을 보여줘요
+const CHS = [];
+function chScrub(e){
+  const w = e.target.closest && e.target.closest('.chw');
+  document.querySelectorAll('.chw.on').forEach(x=>{ if(x!==w){ x.classList.remove('on'); x.querySelector('.chx').style.display='none'; } });
+  if(!w) return; const k = CHS[+w.dataset.ch]; if(!k) return;
+  const svg = w.querySelector('svg'), rc = svg.getBoundingClientRect(), x = (e.clientX - rc.left) / rc.width * k.W;
+  const fr = Math.max(0, Math.min(1, (x - k.L) / (k.W - k.L - k.R))), c = k.c, z0 = c.s[0];
+  const fmt = v => (+v).toLocaleString('ko-KR',{maximumFractionDigits:2}) + k.unit;
+  const gx = w.querySelector('.chx'), dots = gx.querySelectorAll('circle'); let px = null, rows = [];
+  c.s.forEach((z,i)=>{ const n = z.d.length, j = Math.round(fr * (n - 1)), v = z.d[j], r = z.r && k.left.length ? k.rr : k.rl, cx = k.X(j, n);
+    if(px == null) px = cx;
+    if(v == null || !r){ dots[i].style.display = 'none'; rows.push(`<span><i style="background:${PAL[i%PAL.length]}"></i>${c.s.length>1?esc(z.n)+' ':''}-</span>`); return; }
+    dots[i].style.display = ''; dots[i].setAttribute('cx', cx); dots[i].setAttribute('cy', k.Y(v, r));
+    rows.push(`<span><i style="background:${PAL[i%PAL.length]}"></i>${c.s.length>1?esc(z.n)+' ':''}<b>${fmt(v)}</b></span>`); });
+  gx.style.display = ''; gx.querySelector('line').setAttribute('x1', px); gx.querySelector('line').setAttribute('x2', px);
+  const tip = w.querySelector('.chtip'); tip.innerHTML = `<em>${lblAt(z0, Math.round(fr * (z0.d.length - 1)))}</em>${rows.join('')}`;
+  w.classList.add('on'); const tw = tip.offsetWidth, ww = w.offsetWidth, left = px / k.W * ww;
+  tip.style.left = Math.max(0, Math.min(ww - tw, left - tw / 2)) + 'px';
+}
+document.addEventListener('pointerdown', chScrub);
+document.addEventListener('pointermove', e=>{ if(e.pointerType==='mouse' && !e.buttons) return; if(e.target.closest && e.target.closest('.chw')) chScrub(e); });
 function chartCard(c){
   const last=z=>{ for(let i=z.d.length-1;i>=0;i--) if(z.d[i]!=null) return [z.d[i], z.d[i-12>=0?i-12:0], lblAt(z,i)]; return [null]; };
+  const u0=String(c.u||'').split('·')[0].trim(); c.unit = /%$/.test(u0) ? '%' : u0.length<=3 && !/[0-9]/.test(u0) && u0 ? ' '+u0 : '';
   return `<div class="card"><div style="display:flex;justify-content:space-between;gap:8px;align-items:baseline"><b style="font-size:15px">${esc(c.t)}</b><span class="s" style="text-align:right">${esc(c.u||'')}</span></div>${chartSvg(c)}
     <div class="lgd">${c.s.map((z,i)=>{ const [v,,dt]=last(z); return `<span><i style="background:${PAL[i%PAL.length]}"></i>${esc(z.n)}${z.r&&c.s.some(x=>!x.r)?' (점선)':''} <b>${v==null?'-':(+v).toLocaleString('ko-KR',{maximumFractionDigits:2})}</b></span>`; }).join('')}</div></div>`;
 }
 function indChart(i){
   const h=i.h; if(!h || !h.d || h.d.filter(v=>v!=null).length<2) return '';
   const v=h.d.filter(x=>x!=null), f=x=>(+x).toLocaleString('ko-KR',{maximumFractionDigits:2})+(i.u||''), cross=Math.min(...v)<0 && Math.max(...v)>0;
-  return `<div class="ich">${chartSvg({s:[{n:i.n, f:h.f, s:h.s, d:h.d}], ref:cross?0:null}, 84)}<span>${h.d.length>=24?Math.round(h.d.length/12)+'년':h.d.length+'달'} 사이 최저 ${f(Math.min(...v))} · 최고 ${f(Math.max(...v))}${h.src?` · 그래프: ${esc(h.src)}`:''}</span></div>`;
+  return `<div class="ich">${chartSvg({s:[{n:i.n, f:h.f, s:h.s, d:h.d}], ref:cross?0:null, unit:i.u==='%'?'%':(i.u?' '+i.u:'')}, 84)}<span>${h.d.length>=24?Math.round(h.d.length/12)+'년':h.d.length+'달'} 사이 최저 ${f(Math.min(...v))} · 최고 ${f(Math.max(...v))}${h.src?` · 그래프: ${esc(h.src)}`:''}</span></div>`;
 }
 function vMkt(V){
   const G={money:'통화량', rate:'금리', price:'집값', supply:'공급', policy:'정책', loan:'대출', liq:'유동성', chip:'반도체'}, byG={};
@@ -441,7 +505,7 @@ function vMkt(V){
 function renderTabs(){
   if(!ST.sess && !DEMO) return;
   if(tab==='in'){ if(!document.querySelector('.tabs')) document.body.insertAdjacentHTML('beforeend', tabBar()); return; }
-  const V=ST.state && ST.state.view, app=$('app');
+  const V=ST.state && ST.state.view, app=$('app'); CHS.length = 0;
   app.innerHTML = `<div class="pg">${!V ? noView() : tab==='home' ? vHome(V) : tab==='asset' ? vAsset(V) : tab==='spend' ? vSpend(V) : vMkt(V)}</div>
     <div class="foot"><span>${esc((ST.sess&&ST.sess.email)||'')}</span><span><button id="reload">새로 고침</button></span></div>`;
   $('reload').onclick = () => { toast('불러오는 중…'); pull(); };
@@ -452,6 +516,7 @@ document.addEventListener('click', e => {
   const t = e.target.closest('[data-tab]'); if(t){ tab = ST.tab = t.dataset.tab; keep(); window.scrollTo(0,0); render(); return; }
   const am = e.target.closest('[data-am]'); if(am){ aMode = am.dataset.am; render(); }
   const ms = e.target.closest('[data-ms]'); if(ms){ mSeg = ms.dataset.ms; render(); }
+  const ps = e.target.closest('[data-pst]'); if(ps){ pst = ps.dataset.pst; const y=window.scrollY; render(); window.scrollTo(0,y); }
 });
 window.addEventListener('online', () => { flush(); });
 document.addEventListener('visibilitychange', () => { if(!document.hidden) pull(); });
