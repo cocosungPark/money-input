@@ -135,6 +135,8 @@ h1{font-size:22px;margin:26px 4px 6px}
 .sbar b{font-size:10.5px;color:var(--text);margin-bottom:4px}
 .empty{padding:22px 0;text-align:center;color:var(--faint);font-size:13px}
 details.hd summary{cursor:pointer}
+.lgd{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:12px;color:var(--sub);margin-top:4px}
+.lgd span{display:flex;align-items:center;gap:5px}.lgd i{width:10px;height:3px;border-radius:2px;display:inline-block}.lgd b{color:var(--text)}
 </style>
 </head>
 <body>
@@ -400,10 +402,32 @@ function vSpend(V){
     <div class="card"><div class="lb" style="margin-bottom:4px">이번 달 카테고리 (예산 대비)</div>${cats.map(c=>{ const pct=c.b?Math.min(100,c.s/c.b*100):100, over=c.b&&c.s>c.b;
       return `<div class="cat"><div class="t"><span>${c.e||''} ${esc(c.n)} <span style="font-weight:500;color:var(--faint);font-size:12px">${tot?Math.round(c.s/tot*100):0}%</span></span><span style="${over?'color:var(--warn)':''}">${won(c.s)}${c.b?` <span style="font-weight:500;color:var(--faint);font-size:12px">/ ${shortW(c.b)}</span>`:''}</span></div><div class="bar"><i style="width:${pct}%;${over?'background:var(--warn)':'background:var(--ink)'}"></i></div></div>`; }).join('')||'<div class="empty">이번 달 지출이 아직 없어요</div>'}</div>`;
 }
+// ----- 시장 탭 차트 (PC가 보낸 최근 5년치)
+let mSeg = 'judge';
+const PAL = ['#0064E0','#F08C00','#1A8D48','#E0294A','#7950F2','#12B886'];
+function lblAt(x, i){ if(x.f==='Q'){ let y=+x.s.slice(0,4), q=+x.s.slice(5)-1+i; y+=Math.floor(q/4); return y+'Q'+((q%4)+1); } const y=+x.s.slice(0,4), m=+x.s.slice(5)-1+i; return (y+Math.floor(m/12))+'.'+String((m%12)+1).padStart(2,'0'); }
+function chartSvg(c){
+  const W=340, H=150, L=6, R=6, T=10, B=18, left=c.s.filter(z=>!z.r), right=c.s.filter(z=>z.r);
+  const rng=a=>{ const v=a.flatMap(z=>z.d.filter(x=>x!=null)); if(c.ref!=null && !right.includes(a[0])) v.push(c.ref); if(!v.length) return null; let lo=Math.min(...v), hi=Math.max(...v); if(lo===hi){ lo-=1; hi+=1; } const p=(hi-lo)*.08; return [lo-p, hi+p]; };
+  const rl=rng(left.length?left:right), rr=right.length&&left.length?rng(right):rl, n=Math.max(...c.s.map(z=>z.d.length));
+  const X=(i,len)=>L+(W-L-R)*(len<=1?0:i/(len-1)), Y=(v,r)=>T+(H-T-B)*(1-(v-r[0])/(r[1]-r[0]));
+  let g = c.ref!=null && rl ? `<line x1="${L}" x2="${W-R}" y1="${Y(c.ref,rl)}" y2="${Y(c.ref,rl)}" stroke="#CBD2D9" stroke-dasharray="3 3"/>` : '';
+  c.s.forEach((z,i)=>{ const r=z.r&&left.length?rr:rl; if(!r) return; let d='', pen=false; z.d.forEach((v,j)=>{ if(v==null){ pen=false; return; } d+=(pen?'L':'M')+X(j,z.d.length).toFixed(1)+' '+Y(v,r).toFixed(1); pen=true; });
+    g += `<path d="${d}" fill="none" stroke="${PAL[i%PAL.length]}" stroke-width="2" ${z.r&&left.length?'stroke-dasharray="5 3"':''} stroke-linejoin="round"/>`; });
+  const z0=c.s[0]; g += `<text x="${L}" y="${H-4}" font-size="10" fill="#8595A4">${lblAt(z0,0)}</text><text x="${W-R}" y="${H-4}" font-size="10" fill="#8595A4" text-anchor="end">${lblAt(z0,z0.d.length-1)}</text>`;
+  return `<svg viewBox="0 0 ${W} ${H}" width="100%" height="${H}">${g}</svg>`;
+}
+function chartCard(c){
+  const last=z=>{ for(let i=z.d.length-1;i>=0;i--) if(z.d[i]!=null) return [z.d[i], z.d[i-12>=0?i-12:0], lblAt(z,i)]; return [null]; };
+  return `<div class="card"><div style="display:flex;justify-content:space-between;gap:8px;align-items:baseline"><b style="font-size:15px">${esc(c.t)}</b><span class="s" style="text-align:right">${esc(c.u||'')}</span></div>${chartSvg(c)}
+    <div class="lgd">${c.s.map((z,i)=>{ const [v,,dt]=last(z); return `<span><i style="background:${PAL[i%PAL.length]}"></i>${esc(z.n)}${z.r&&c.s.some(x=>!x.r)?' (점선)':''} <b>${v==null?'-':(+v).toLocaleString('ko-KR',{maximumFractionDigits:2})}</b></span>`; }).join('')}</div></div>`;
+}
 function vMkt(V){
   const G={rate:'금리', price:'집값', supply:'공급', policy:'정책', loan:'대출', liq:'유동성', chip:'반도체'}, byG={};
   (V.inds||[]).forEach(i=>(byG[i.g||'etc'] ||= []).push(i));
-  return `<div class="ttl">시장 <small>데이터 ${esc(V.feed||'')}</small></div>
+  const C=V.charts||{}, seg=`<div class="seg" style="overflow-x:auto">${[['judge','판단'],['kr','🇰🇷 한국'],['re','🏢 부동산'],['us','🇺🇸 미국·글로벌']].map(([k,n])=>`<button class="chip ${mSeg===k?'on':''}" data-ms="${k}">${n}</button>`).join('')}</div>`;
+  if(mSeg!=='judge') return `<div class="ttl">시장 <small>데이터 ${esc(V.feed||'')} · 최근 5년</small></div>${seg}${(C[mSeg]||[]).map(chartCard).join('') || '<div class="note">PC 도구를 한 번 새로 고침하면 차트가 올라와요.</div>'}`;
+  return `<div class="ttl">시장 <small>데이터 ${esc(V.feed||'')}</small></div>${seg}
     ${V.scn?`<div class="hero" style="padding:18px 20px"><div class="lb">지금 시나리오</div><div style="font-size:15px;line-height:1.6;margin-top:6px">${esc(V.scn)}</div></div>`:''}
     ${Object.entries(byG).map(([g,L])=>`<div class="card"><div class="lb" style="margin-bottom:2px">${G[g]||'그 밖에'}</div>${L.map(i=>`<div class="li" style="align-items:flex-start"><div class="t"><b style="white-space:normal">${esc(i.n)}</b>${i.note?`<span style="display:block;line-height:1.5">${esc(i.note)}</span>`:''}</div><div class="r"><b>${esc(i.v)}${esc(i.u)}</b><span class="sig ${i.s>0?'p':i.s<0?'m':'z'}">${i.s>0?'상승 신호':i.s<0?'하락 신호':'중립'}</span></div></div>`).join('')}</div>`).join('')}
     ${V.memo?`<div class="card"><details class="hd"><summary><span>이번 판단 메모</span><span class="s">펴기</span></summary><div class="memo" style="margin-top:10px">${esc(V.memo)}</div></details></div>`:''}`;
@@ -421,6 +445,7 @@ render = function(){ document.querySelectorAll('.tabs').forEach(x=>x.remove()); 
 document.addEventListener('click', e => {
   const t = e.target.closest('[data-tab]'); if(t){ tab = ST.tab = t.dataset.tab; keep(); window.scrollTo(0,0); render(); return; }
   const am = e.target.closest('[data-am]'); if(am){ aMode = am.dataset.am; render(); }
+  const ms = e.target.closest('[data-ms]'); if(ms){ mSeg = ms.dataset.ms; render(); }
 });
 window.addEventListener('online', () => { flush(); });
 document.addEventListener('visibilitychange', () => { if(!document.hidden) pull(); });
