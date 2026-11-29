@@ -3,35 +3,37 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,maximum-scale=1">
-<meta name="theme-color" content="#F2F4F6">
+<meta name="theme-color" content="#FFFFFF">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="지출 입력">
-<title>지출 입력</title>
+<meta name="apple-mobile-web-app-title" content="내 돈 관리">
+<title>내 돈 관리</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon.png">
 <style>
-:root{--bg:#F2F4F6;--card:#fff;--text:#191F28;--sub:#6B7684;--faint:#B0B8C1;--line:#E5E8EB;--accent:#3182F6;--soft:#E8F3FF;--warn:#F04452;--ok:#12B886}
+:root{--bg:#F1F4F7;--card:#fff;--text:#0A1317;--sub:#465A69;--faint:#8595A4;--line:#E9EDF1;--accent:#0064E0;--soft:#E6F0FC;--warn:#E0294A;--ok:#1A8D48;--oksoft:#E7F6EC;--warnsoft:#FDECEF;--ink:#0A1317}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{margin:0;background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Pretendard","Apple SD Gothic Neo","Malgun Gothic",sans-serif;font-size:15px}
-body{padding:calc(env(safe-area-inset-top) + 12px) 14px calc(env(safe-area-inset-bottom) + 28px);max-width:520px;margin:0 auto}
+html,body{margin:0;background:#fff;color:var(--text);font-family:"Pretendard Variable",Pretendard,-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;font-size:15px;letter-spacing:-.14px}
+body{padding:calc(env(safe-area-inset-top) + 12px) 14px calc(env(safe-area-inset-bottom) + 92px);max-width:520px;margin:0 auto}
 button,input{font:inherit;color:inherit}
-.card{background:var(--card);border-radius:18px;padding:16px;margin-bottom:12px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:16px 18px;margin-bottom:12px}
 .top{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
 .top .card{margin:0;padding:14px 16px}
 .lb{font-size:12px;color:var(--sub);font-weight:600}
 .v{font-size:22px;font-weight:800;margin-top:4px;letter-spacing:-.3px}
 .s{font-size:11.5px;color:var(--sub);margin-top:3px;line-height:1.45}
-.hl{background:var(--accent);color:#fff}.hl .lb,.hl .s{color:rgba(255,255,255,.85)}
+.hl{background:var(--ink);color:#fff;border-color:var(--ink)}.hl .lb,.hl .s{color:rgba(255,255,255,.85)}
 .row{display:flex;gap:8px}
-.inp{flex:1;min-width:0;border:1.5px solid var(--line);border-radius:14px;padding:14px;font-size:17px;background:#fff;outline:none}
+.inp{flex:1;min-width:0;border:1.5px solid #CBD2D9;border-radius:999px;padding:13px 18px;font-size:17px;background:#fff;outline:none}
 .inp:focus{border-color:var(--accent)}
-.btn{border:none;background:var(--accent);color:#fff;font-weight:800;border-radius:14px;padding:0 20px;font-size:16px}
+.btn{border:none;background:var(--accent);color:#fff;font-weight:700;border-radius:999px;padding:0 22px;font-size:16px;transition:transform .15s}
+.btn:active{transform:scale(.96)}
 .btn:disabled{opacity:.4}
 .btn.ghost{background:var(--bg);color:var(--text)}
 .chips{display:flex;gap:6px;overflow-x:auto;padding:10px 0 2px;scrollbar-width:none}
 .chips::-webkit-scrollbar{display:none}
-.chip{flex:none;border:1.5px solid var(--line);background:#fff;border-radius:20px;padding:7px 12px;font-size:13px;font-weight:700;color:var(--sub);white-space:nowrap}
+.chip{flex:none;border:1px solid #CBD2D9;transition:transform .12s;background:#fff;border-radius:20px;padding:7px 12px;font-size:13px;font-weight:700;color:var(--sub);white-space:nowrap}
 .chip.on{background:var(--text);border-color:var(--text);color:#fff}
 .chip.guess{border-color:var(--accent);color:var(--accent)}
 .hint{font-size:12px;color:var(--sub);margin-top:8px;min-height:17px}
@@ -74,6 +76,65 @@ details summary::-webkit-details-marker{display:none}
 h1{font-size:22px;margin:26px 4px 6px}
 .login .inp{width:100%;margin-bottom:10px;flex:none}
 .login .btn{width:100%;padding:14px;margin-bottom:8px}
+
+/* ----- 아래 탭 + 전체 보기 ----- */
+.tabs{position:fixed;left:0;right:0;bottom:0;z-index:8;display:flex;justify-content:space-around;background:rgba(255,255,255,.96);backdrop-filter:blur(10px);border-top:1px solid var(--line);padding:6px 8px calc(env(safe-area-inset-bottom) + 6px)}
+.tabs button{flex:1;border:none;background:none;display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 0;font-size:11px;font-weight:700;color:var(--faint);border-radius:14px}
+.tabs button svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.tabs button.on{color:var(--ink)}
+.tabs button:active{background:var(--bg)}
+.pg{animation:pin .22s ease-out}
+@keyframes pin{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.ttl{font-size:26px;font-weight:600;letter-spacing:-.6px;margin:14px 4px 12px;display:flex;justify-content:space-between;align-items:baseline}
+.ttl small{font-size:12px;font-weight:500;color:var(--faint)}
+.hero{background:var(--ink);color:#fff;border-radius:26px;padding:22px 20px 16px;margin-bottom:12px}
+.hero .lb{color:#B7C2CC}
+.hero .big{font-size:34px;font-weight:600;letter-spacing:-1px;margin:6px 0 4px;font-variant-numeric:tabular-nums}
+.hero .d{font-size:13px;color:#D4DCE3}
+.hero .now{font-size:12px;color:#8FA0AF;margin-top:4px}
+.bars{display:flex;align-items:flex-end;gap:8px;height:128px;margin-top:14px}
+.bars > div{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;font-size:10.5px}
+.bars i{display:block;width:70%;border-radius:8px 8px 4px 4px;background:rgba(255,255,255,.62)}
+.bars .last i{background:#fff}.bars .open i{background:rgba(255,255,255,.35)}
+.bars b{font-size:10.5px;color:#fff;margin-bottom:4px;white-space:nowrap}
+.bars span{color:#B7C2CC;margin-top:5px}
+.bars em{font-style:normal;font-weight:700;margin-top:1px}
+.bars em.up{color:#7BE0A0}.bars em.down{color:#FF8FA3}
+.li{display:flex;align-items:center;gap:10px;padding:11px 0;border-bottom:1px solid var(--line)}
+.li:last-child{border-bottom:none}
+.li .t{flex:1;min-width:0}
+.li .t b{display:block;font-size:14.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.li .t span{font-size:12px;color:var(--faint)}
+.li .r{text-align:right;white-space:nowrap}
+.li .r b{display:block;font-size:14.5px;font-variant-numeric:tabular-nums}
+.dd{font-size:11px;font-weight:700;border-radius:999px;padding:4px 9px;background:var(--bg);color:var(--sub);white-space:nowrap}
+.dd.soon{background:var(--ink);color:#fff}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--faint);flex:none}
+.dot.warn{background:var(--warn)}.dot.ok{background:var(--ok)}
+.chg{display:inline-block;font-size:11px;font-weight:700;border-radius:999px;padding:2px 8px;margin-top:3px}
+.chg.up{color:var(--ok);background:var(--oksoft)}.chg.down{color:var(--warn);background:var(--warnsoft)}.chg.z{color:var(--faint);background:var(--bg)}
+.gh{display:flex;align-items:center;gap:10px;padding:2px 0 10px;border-bottom:1px solid var(--line)}
+.gh .e{width:36px;height:36px;border-radius:12px;display:grid;place-items:center;font-size:18px}
+.gh b{display:block;font-size:13px;color:var(--sub)}
+.gh .tot{font-size:18px;font-weight:700;font-variant-numeric:tabular-nums}
+.gh .chg{margin-left:auto}
+.share{display:block;height:3px;border-radius:2px;margin-top:5px;opacity:.7}
+.seg{display:flex;gap:6px;margin:0 2px 12px}
+.seg .chip{padding:8px 14px}
+.kv{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
+.kv div{background:var(--bg);border-radius:14px;padding:10px 12px}
+.kv .lb{font-size:11px}
+.kv b{display:block;font-size:15px;margin-top:2px;font-variant-numeric:tabular-nums}
+.sig{font-size:11px;font-weight:700;border-radius:999px;padding:2px 8px}
+.sig.p{color:var(--ok);background:var(--oksoft)}.sig.m{color:var(--warn);background:var(--warnsoft)}.sig.z{color:var(--faint);background:var(--bg)}
+.memo{white-space:pre-wrap;font-size:13px;line-height:1.7;color:var(--sub)}
+.sbar{display:flex;align-items:flex-end;gap:10px;height:120px;margin-top:10px}
+.sbar > div{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;font-size:11px;color:var(--sub)}
+.sbar i{display:block;width:62%;border-radius:8px 8px 4px 4px;background:var(--ink);opacity:.82}
+.sbar .cur i{background:var(--accent);opacity:1}
+.sbar b{font-size:10.5px;color:var(--text);margin-bottom:4px}
+.empty{padding:22px 0;text-align:center;color:var(--faint);font-size:13px}
+details.hd summary{cursor:pointer}
 </style>
 </head>
 <body>
@@ -286,6 +347,77 @@ document.addEventListener('click', async e => {
   else if(del){ const id = del.dataset.del, r = ST.rows.find(x=>x.id===id); if(!r || !confirm(`"${r.memo || catOf(r.cat).n} ${won(r.amount)}"을 지울까요?`)) return;
     const qi = ST.q.findIndex(x=>x.id===id); ST.rows = ST.rows.filter(x=>x.id!==id); if(qi>=0) ST.q.splice(qi,1); keep(); render();
     if(qi<0){ try{ await api('/rest/v1/expenses?id=eq.'+id+'&imported_at=is.null', {method:'PATCH', body:{deleted:true}}); }catch(er){ toast('지우지 못했어요. 다시 시도해 주세요'); pull(); } } }
+});
+// ===================== 전체 보기 (홈 · 자산 · 소비 · 시장) — PC 도구가 올린 요약(state.view)을 보여줘요 =====================
+let tab = ST.tab || 'in', aMode = 'last';
+const TABS = [['in','입력','<path d="M12 5v14M5 12h14"/>'],['home','홈','<path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>'],
+  ['asset','자산','<path d="M21 12a9 9 0 1 1-9-9v9z"/><path d="M15 3.5A9 9 0 0 1 20.5 9H15z"/>'],['spend','소비','<rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/>'],
+  ['mkt','시장','<path d="M22 12h-4l-3 9L9 3l-3 9H2"/>']];
+const shortW = n => { const a=Math.abs(n), s=n<0?'-':''; return a>=1e8 ? s+(a/1e8).toFixed(2).replace(/\.?0+$/,'')+'억' : a>=1e4 ? s+Math.round(a/1e4).toLocaleString('ko-KR')+'만' : won(n); };
+const mL = k => (+k.slice(5))+'월';
+const chg = (d, pv, inv) => d==null ? '' : !d ? '<span class="chg z">변동 없음</span>' : `<span class="chg ${(inv?d<0:d>0)?'up':'down'}">${d>0?'▲':'▼'} ${shortW(Math.abs(d))}${pv?` ${(d/pv*100>0?'+':'')}${(d/pv*100).toFixed(1)}%`:''}</span>`;
+function tabBar(){ return `<nav class="tabs">${TABS.map(([id,n,ic])=>`<button class="${tab===id?'on':''}" data-tab="${id}"><svg viewBox="0 0 24 24">${ic}</svg>${n}</button>`).join('')}</nav>`; }
+function noView(){ return `<div class="note"><b>아직 PC에서 자산 요약을 못 받았어요.</b> PC의 자산관리 도구를 한 번 열면(또는 새로 고침하면) 자동으로 올라와요.</div>`; }
+function vHome(V){
+  const M=V.months||[], last=M.find(m=>m[0]===V.lc)||M[M.length-2]||M[M.length-1], prev=M[M.indexOf(last)-1], nowM=M[M.length-1];
+  const bars=M.slice(-6), mx=Math.max(...bars.map(m=>m[1])), mn=Math.min(...bars.map(m=>m[1])), base=mn-((mx-mn)||Math.abs(mx)*.02)*1.2;
+  const C=calc();
+  return `<div class="ttl">홈 <small>${V.at?new Date(V.at).toLocaleString('ko-KR',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'})+' PC 기준':''}</small></div>
+    <div class="hero"><div class="lb">순자산 · ${mL(last[0])} 말 결산</div><div class="big">${won(last[1])}</div>
+      <div class="d">${prev?`${mL(prev[0])} 말보다 <b>${(last[1]-prev[1]>=0?'+':'')+won(last[1]-prev[1])}</b>`:''}</div>
+      <div class="now">${mL(nowM[0])} 진행 중 · 지금 값 ${shortW(nowM[1])}</div>
+      <div class="bars">${bars.map((m,i)=>{ const d=i?m[1]-bars[i-1][1]:null, h=Math.max(8,(m[1]-base)/((mx-base)||1)*84); return `<div class="${i===bars.length-1?'open':m[0]===V.lc?'last':''}"><b>${shortW(m[1])}</b><i style="height:${h}px"></i><span>${mL(m[0])}${i===bars.length-1?'*':''}</span>${d!=null?`<em class="${d>=0?'up':'down'}">${d>=0?'+':''}${shortW(d)}</em>`:''}</div>`; }).join('')}</div></div>
+    ${C.cur?`<div class="top"><div class="card" style="margin:0"><div class="lb">오늘 쓸 수 있는 돈</div><div class="v">${won(C.todayLeft)}</div><div class="s">하루 한도 ${won(C.perDay)}</div></div><div class="card" style="margin:0"><div class="lb">이번 달 남은 예산</div><div class="v" style="${C.monthLeft<0?'color:var(--warn)':''}">${won(C.monthLeft)}</div><div class="s">남은 ${C.remain}일</div></div></div>`:''}
+    ${V.scn?`<div class="card" style="font-size:13.5px;line-height:1.6"><span class="sig z" style="margin-right:6px">시장</span>${esc(V.scn)}</div>`:''}
+    <div class="card"><div class="lb" style="margin-bottom:4px">다가오는 일정</div>${(V.ev||[]).map(e=>`<div class="li"><span class="dd ${e.n<=7?'soon':''}">${e.n===0?'오늘':e.n>0?'D-'+e.n:'D+'+(-e.n)}</span><div class="t"><b>${esc(e.t)}</b><span>${+e.d.slice(5,7)}/${+e.d.slice(8)} · ${esc(e.s||'')}</span></div></div>`).join('')||'<div class="empty">45일 안 일정이 없어요</div>'}</div>
+    <div class="card"><div class="lb" style="margin-bottom:4px">할 일 <span style="font-weight:500">(고치기는 PC에서)</span></div>${(V.todo||[]).map(t=>`<div class="li"><span class="dot ${t.lv==='warn'?'warn':''}"></span><div class="t" style="white-space:normal"><b style="white-space:normal;font-weight:600">${esc(t.t)}</b></div></div>`).join('')}
+      ${(V.goals||[]).filter(g=>!g.done).slice(0,5).map(g=>`<div class="li"><span class="dot" style="background:var(--accent)"></span><div class="t"><b style="white-space:normal;font-weight:600">${g.imp?'<span class="sig m">중요</span> ':''}${esc(g.t)}</b>${g.due?`<span>${esc(g.due)}</span>`:''}</div></div>`).join('')}
+      ${!(V.todo||[]).length&&!(V.goals||[]).filter(g=>!g.done).length?'<div class="empty">할 일이 없어요 👍</div>':''}</div>`;
+}
+function vAsset(V){
+  const G=(aMode==='now'?V.gNow:V.gLast)||[], M=V.months||[];
+  const card=g=>{ const sum=g.items.reduce((a,r)=>a+r[1],0), ps=g.items.every(r=>r[2]!=null)?g.items.reduce((a,r)=>a+r[2],0):null, cmp=aMode==='last';
+    return `<div class="card"><div class="gh"><span class="e" style="background:${g.c}22">${g.e}</span><div><b>${g.n}</b><span class="tot">${won(sum)}</span></div>${cmp&&ps!=null?chg(sum-ps, ps, g.debt):''}</div>
+      ${g.items.sort((a,b)=>b[1]-a[1]).map(r=>`<div class="li"><div class="t"><b>${esc(r[0])}</b><i class="share" style="width:${sum?Math.max(3,r[1]/sum*100):0}%;background:${g.c}"></i></div><div class="r"><b>${won(r[1])}</b>${cmp&&r[2]!=null?chg(r[1]-r[2], r[2], g.debt):''}</div></div>`).join('')}</div>`; };
+  const accts=(V.accts||[]).map(a=>`<details class="hd li" style="display:block"><summary><div class="t"><b>${esc(a.n)}</b><span>${a.hold.length}종목${a.cash?' · 예수금 '+won(a.cash):''}</span></div><div class="r"><b>${won(a.v)}</b>${a.c?`<span class="chg ${a.v>=a.c?'up':'down'}">${a.v>=a.c?'+':''}${((a.v/a.c-1)*100).toFixed(1)}%</span>`:''}</div></summary>
+      <div style="padding:6px 0 2px">${a.hold.sort((x,y)=>y.v-x.v).map(h=>`<div class="li" style="padding:8px 0"><div class="t"><b style="font-size:13.5px;font-weight:600">${esc(h.n)}</b><span>${h.q}주</span></div><div class="r"><b style="font-size:13.5px">${won(h.v)}</b>${h.c?`<span class="chg ${h.v>=h.c?'up':'down'}">${h.v>=h.c?'+':''}${((h.v/h.c-1)*100).toFixed(1)}%</span>`:''}</div></div>`).join('')}</div></details>`).join('');
+  const debts=(V.debts||[]).map(d=>`<div class="li"><div class="t"><b>${esc(d.n)}</b><span>${esc(d.l)} · ${d.r}%${d.end?' · 만기 '+d.end.replace(/-/g,'.'):''}</span></div><div class="r"><b>${won(d.b)}</b><span style="font-size:11.5px;color:var(--faint)">월 ${shortW(d.pay)} (이자 ${shortW(d.int)})</span></div></div>`).join('');
+  return `<div class="ttl">자산 <small>${aMode==='last'?mL(V.lc)+' 말 결산 · 전월 대비':mL(V.now)+' 진행 중 · 지금 값'}</small></div>
+    <div class="seg"><button class="chip ${aMode==='last'?'on':''}" data-am="last">${mL(V.lc)} 결산</button><button class="chip ${aMode==='now'?'on':''}" data-am="now">${mL(V.now)} 진행 중</button></div>
+    ${G.map(card).join('')}
+    ${accts?`<div class="card"><div class="lb" style="margin-bottom:2px">증권 계좌 <span style="font-weight:500">(눌러서 종목 보기)</span></div>${accts}</div>`:''}
+    ${debts?`<div class="card"><div class="lb" style="margin-bottom:2px">대출 · 월 상환</div>${debts}<div class="kv"><div><div class="lb">대출 합계</div><b>${won(V.debts.reduce((a,d)=>a+d.b,0))}</b></div><div><div class="lb">매달 나가는 돈</div><b>${won(V.debts.reduce((a,d)=>a+d.pay,0))}</b></div></div></div>`:''}
+    <div class="card"><div class="lb" style="margin-bottom:2px">월별 순자산</div>${M.slice().reverse().map((m,i,arr)=>{ const p=arr[i+1]; return `<div class="li"><div class="t"><b>${m[0].replace('-','.')}${m[0]===V.now?' (진행 중)':''}</b><span>자산 ${shortW(m[2])} · 부채 ${shortW(m[3])}</span></div><div class="r"><b>${won(m[1])}</b>${p?chg(m[1]-p[1], p[1]):''}</div></div>`; }).join('')}</div>`;
+}
+function vSpend(V){
+  const S=ST.state||{}, sp=V.sp||[], mx=Math.max(1,...sp.map(x=>x[1])), cats=(S.cats||[]).filter(c=>c.s||c.b).sort((a,b)=>b.s-a.s), tot=cats.reduce((a,c)=>a+c.s,0);
+  return `<div class="ttl">소비 <small>입력 탭에서 넣고 고쳐요</small></div>
+    <div class="card"><div class="lb">월별 지출</div><div class="sbar">${sp.map((x,i)=>`<div class="${i===sp.length-1?'cur':''}"><b>${shortW(x[1])}</b><i style="height:${Math.max(4,x[1]/mx*80)}px"></i><span>${mL(x[0])}</span></div>`).join('')}</div>
+      <div class="kv"><div><div class="lb">이번 달 지출</div><b>${won((sp[sp.length-1]||[0,0])[1])}</b></div><div><div class="lb">이번 달 수입</div><b>${won((sp[sp.length-1]||[0,0,0])[2])}</b></div></div></div>
+    <div class="card"><div class="lb" style="margin-bottom:4px">이번 달 카테고리 (예산 대비)</div>${cats.map(c=>{ const pct=c.b?Math.min(100,c.s/c.b*100):100, over=c.b&&c.s>c.b;
+      return `<div class="cat"><div class="t"><span>${c.e||''} ${esc(c.n)} <span style="font-weight:500;color:var(--faint);font-size:12px">${tot?Math.round(c.s/tot*100):0}%</span></span><span style="${over?'color:var(--warn)':''}">${won(c.s)}${c.b?` <span style="font-weight:500;color:var(--faint);font-size:12px">/ ${shortW(c.b)}</span>`:''}</span></div><div class="bar"><i style="width:${pct}%;${over?'background:var(--warn)':'background:var(--ink)'}"></i></div></div>`; }).join('')||'<div class="empty">이번 달 지출이 아직 없어요</div>'}</div>`;
+}
+function vMkt(V){
+  const G={rate:'금리', price:'집값', supply:'공급', policy:'정책', loan:'대출', liq:'유동성', chip:'반도체'}, byG={};
+  (V.inds||[]).forEach(i=>(byG[i.g||'etc'] ||= []).push(i));
+  return `<div class="ttl">시장 <small>데이터 ${esc(V.feed||'')}</small></div>
+    ${V.scn?`<div class="hero" style="padding:18px 20px"><div class="lb">지금 시나리오</div><div style="font-size:15px;line-height:1.6;margin-top:6px">${esc(V.scn)}</div></div>`:''}
+    ${Object.entries(byG).map(([g,L])=>`<div class="card"><div class="lb" style="margin-bottom:2px">${G[g]||'그 밖에'}</div>${L.map(i=>`<div class="li" style="align-items:flex-start"><div class="t"><b style="white-space:normal">${esc(i.n)}</b>${i.note?`<span style="display:block;line-height:1.5">${esc(i.note)}</span>`:''}</div><div class="r"><b>${esc(i.v)}${esc(i.u)}</b><span class="sig ${i.s>0?'p':i.s<0?'m':'z'}">${i.s>0?'상승 신호':i.s<0?'하락 신호':'중립'}</span></div></div>`).join('')}</div>`).join('')}
+    ${V.memo?`<div class="card"><details class="hd"><summary><span>이번 판단 메모</span><span class="s">펴기</span></summary><div class="memo" style="margin-top:10px">${esc(V.memo)}</div></details></div>`:''}`;
+}
+function renderTabs(){
+  if(!ST.sess && !DEMO) return;
+  if(tab==='in'){ if(!document.querySelector('.tabs')) document.body.insertAdjacentHTML('beforeend', tabBar()); return; }
+  const V=ST.state && ST.state.view, app=$('app');
+  app.innerHTML = `<div class="pg">${!V ? noView() : tab==='home' ? vHome(V) : tab==='asset' ? vAsset(V) : tab==='spend' ? vSpend(V) : vMkt(V)}</div>
+    <div class="foot"><span>${esc((ST.sess&&ST.sess.email)||'')}</span><span><button id="reload">새로 고침</button></span></div>`;
+  $('reload').onclick = () => { toast('불러오는 중…'); pull(); };
+}
+const _render = render;
+render = function(){ document.querySelectorAll('.tabs').forEach(x=>x.remove()); if(tab==='in' || (!ST.sess && !DEMO)) _render(); else renderTabs(); if(ST.sess || DEMO) document.body.insertAdjacentHTML('beforeend', tabBar()); };
+document.addEventListener('click', e => {
+  const t = e.target.closest('[data-tab]'); if(t){ tab = ST.tab = t.dataset.tab; keep(); window.scrollTo(0,0); render(); return; }
+  const am = e.target.closest('[data-am]'); if(am){ aMode = am.dataset.am; render(); }
 });
 window.addEventListener('online', () => { flush(); });
 document.addEventListener('visibilitychange', () => { if(!document.hidden) pull(); });
