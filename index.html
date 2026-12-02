@@ -63,6 +63,10 @@ button,input{font:inherit;color:inherit}
 .bar{height:6px;background:var(--bg);border-radius:4px;overflow:hidden;margin-top:6px}
 .bar i{display:block;height:100%;background:var(--accent)}
 .cat{padding:10px 0;border-bottom:1px solid var(--line)}
+.pie .pw{display:flex;align-items:center;gap:14px;margin-top:6px}.pie svg{flex:none}
+.pie .pl{flex:1;min-width:0}.pie .pl div{display:flex;align-items:center;gap:6px;font-size:12.5px;padding:3px 0}
+.pie .pl i{width:8px;height:8px;border-radius:50%;flex:none}.pie .pl span{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pie .pl b{font-variant-numeric:tabular-nums}.pie .pl em{font-style:normal;color:var(--faint,#67788A);font-size:11px;width:30px;text-align:right}
 .cat:last-child{border-bottom:none}
 .cat .t{display:flex;justify-content:space-between;font-size:14px;font-weight:700}
 details summary{list-style:none;font-weight:800;display:flex;justify-content:space-between;align-items:center}
@@ -213,7 +217,8 @@ async function pull(){
       api('/rest/v1/budget_state?select=data,updated_at'),
       api('/rest/v1/expenses?select=id,date,amount,memo,cat,pay,created_at,imported_at&deleted=is.false&date=gte.'+from+'&order=date.desc,created_at.desc&limit=400')]);
     ST.state = bs && bs[0] ? bs[0].data : null; ST.stateAt = bs && bs[0] ? bs[0].updated_at : null;
-    const pend = new Set(ST.q.map(q=>q.id)); ST.rows = [...ST.q.map(q=>({...q, _p:1})), ...(rows||[]).filter(r=>!pend.has(r.id))];
+    const pend = new Set(ST.q.map(q=>q.id)); ST.rows = [...ST.q.map(q=>({...q, _p:1})), ...(rows||[]).filter(r=>!pend.has(r.id) && !isReq(r))];
+    const pcCat = {}; ((ST.state && ST.state.tx) || []).forEach(x=>pcCat[x.i]=x.c); Object.keys(ST.catOv||{}).forEach(id=>{ if(pcCat[id]===ST.catOv[id]) delete ST.catOv[id]; });   // PC에 반영됐으면 임시 표시를 지움
     lastErr = ''; keep(); render(); flush();
   }catch(e){ lastErr = navigator.onLine===false ? '인터넷이 끊겨 있어요. 입력한 건 저장해 두었다가 연결되면 보내요.' : '서버에서 불러오지 못했어요: ' + (e.msg||e); render(); }
 }
@@ -257,9 +262,10 @@ const cats = () => ((ST.state && ST.state.cats && ST.state.cats.length) ? ST.sta
 const catOf = id => cats().find(c=>c.id===id) || {id:'unc', n:'미분류', e:'❔'};
 
 // ---------- 내역 (PC 도구의 건별 내역 + 아직 안 넘어간 핸드폰 입력) ----------
+const isReq = r => String(r.memo||'').startsWith('#cat:');      // 핸드폰에서 PC 내역 카테고리를 바꾼 요청 줄
 function hist(){
-  const pc = (ST.state && ST.state.tx) || [], ids = new Set(pc.map(x=>x.i));
-  return [...pc.map(x=>({id:x.i, date:x.d, amount:x.a, memo:x.m, cat:x.c, pay:x.p, inc:!!x.t, lock:true, ph:!!x.ph, fx:!!x.fx})),
+  const pc = (ST.state && ST.state.tx) || [], ids = new Set(pc.map(x=>x.i)), ov = ST.catOv || {};
+  return [...pc.map(x=>({id:x.i, date:x.d, amount:x.a, memo:x.m, cat:ov[x.i] || x.c, pay:x.p, inc:!!x.t, lock:true, pc:true, ph:!!x.ph, fx:!!x.fx, ovp:!!ov[x.i]})),
           ...ST.rows.filter(r=>!ids.has(r.id)).map(r=>({...r, lock:!!r.imported_at, ph:true}))];
 }
 const shortAmt = v => v>=10000 ? (v/10000).toFixed(v>=100000?0:1).replace(/\.0$/,'')+'만' : v>=1000 ? Math.round(v/1000)+'천' : String(v);
@@ -305,7 +311,7 @@ function render(){
   const HM = H.filter(x=>x.date.startsWith(vm)), expT = HM.filter(x=>!x.inc).reduce((a,x)=>a+x.amount,0), mi = months.indexOf(vm);
   const groups = {}; HM.forEach(r => (groups[r.date] ||= []).push(r));
   const item = r => { const c = r.inc ? {e:'💰', n:'수입'} : catOf(r.cat), lock = r.lock;
-      return `<div class="it"><div class="e">${c.e||'❔'}</div><div class="m"><b class="${r._p?'pend':''}">${esc(r.memo) || esc(c.n)}</b><span ${lock?'':`data-ed="${r.id}"`} style="${lock?'':'text-decoration:underline dotted'}">${esc(c.n)}${r.pay?' · '+esc(r.pay):''}${r.fx?' · 고정지출':''}${r._p?' · 보내는 중':r.ph?' · 📱':''}</span>
+      return `<div class="it"><div class="e">${c.e||'❔'}</div><div class="m"><b class="${r._p?'pend':''}">${esc(r.memo) || esc(c.n)}</b><span ${r.inc?'':`data-ed="${r.id}"`} style="${r.inc?'':'text-decoration:underline dotted'}${r.cat==='unc'&&!r.inc?';color:var(--warn);font-weight:700':''}">${esc(c.n)}${r.pay?' · '+esc(r.pay):''}${r.fx?' · 고정지출':''}${r._p?' · 보내는 중':r.ovp?' · PC에 보내는 중':r.ph?' · 📱':''}</span>
         ${edit===r.id ? `<div class="chips">${cats().map(x=>`<button class="chip ${x.id===r.cat?'on':''}" data-setcat="${r.id}|${x.id}">${x.e||''} ${esc(x.n)}</button>`).join('')}</div>` : ''}</div>
         <div class="a" style="${r.inc?'color:var(--accent)':''}">${r.inc?'+':'-'}${Math.abs(r.amount).toLocaleString('ko-KR')}</div>${lock ? '' : `<button class="x" data-del="${r.id}" aria-label="지우기">×</button>`}</div>`; };
   const dayBlock = d => groups[d] ? `<div class="day"><span>${dl(d)}</span><span>${won(groups[d].filter(r=>!r.inc).reduce((a,r)=>a+r.amount,0))}</span></div>` + groups[d].map(item).join('') : '';
@@ -325,6 +331,7 @@ function render(){
     ${lastErr ? `<div class="note ${/못 했|못했/.test(lastErr)?'err':''}">${esc(lastErr)}</div>` : ''}
     ${!C.cur ? '<div class="note"><b>남은 예산이 아직 안 보여요.</b> PC의 자산관리 도구를 새로 고침하고, 가져오기·백업 탭의 "📱 핸드폰 입력 연결"에서 이 이메일로 한 번 로그인해 주세요. 그러면 예산이 올라와서 "오늘 쓸 수 있는 돈"과 카테고리별 남은 예산이 보여요. 입력은 지금도 할 수 있어요.</div>' : ''}
     <div class="top">${top}</div>
+    ${pieCard(H.filter(x=>!x.inc && x.date.startsWith(t.slice(0,7))), t)}
     <div class="card"><div class="row"><input class="inp" id="q" inputmode="text" enterkeyhint="done" autocomplete="off" placeholder="점심 12000" value="${esc(keepTxt)}"><button class="btn" id="add">저장</button></div>
       <div class="hint" id="hint">${p ? `${p.date ? dl(p.date)+' · ' : ''}${esc(p.memo)||'메모 없음'} · <b>${won(p.amt)}</b>` : '예: 점심 12000 · 어제 커피 4500 · 10/3 주유 6만'}</div>
       <div class="chips" id="catChips">${cats().map(c=>chip(c, sel===c.id ? 'on' : (!sel && g===c.id ? 'guess' : ''))).join('')}</div>
@@ -342,6 +349,20 @@ function render(){
   if($('out')) $('out').onclick = () => { if(ST.q.length && !confirm('아직 못 보낸 입력이 있어요. 그래도 로그아웃할까요?')) return; ST = {email:ST.sess.email, q:[], rows:[], pay:ST.pay}; keep(); render(); };
   if($('catD')) $('catD').ontoggle = e => { ST.open = e.target.open; keep(); };
 }
+// 이번 달 항목별 지출 원 차트 (아래 내역 목록과 같은 기준)
+function pieCard(L, t){
+  const by = {}; L.forEach(r => by[r.cat||'unc'] = (by[r.cat||'unc']||0) + r.amount);
+  const tot = Object.values(by).reduce((a,b)=>a+b,0); if(!tot) return '';
+  const COL = ['#0064E0','#F08C00','#1A8D48','#E0294A','#7950F2','#12B886','#B7C2CC'];
+  let rows = Object.entries(by).sort((a,b)=>b[1]-a[1]); const rest = rows.slice(6).reduce((a,[,v])=>a+v,0);
+  rows = rows.slice(0,6).map(([id,v],i)=>({c:catOf(id), v, col:COL[i], unc:id==='unc'})); if(rest) rows.push({c:{e:'',n:'그 밖'}, v:rest, col:COL[6]});
+  const R = 52, C = 2*Math.PI*R; let off = 0;
+  const arcs = rows.map(r => { const len = r.v/tot*C, a = `<circle r="${R}" cx="70" cy="70" fill="none" stroke="${r.col}" stroke-width="26" stroke-dasharray="${len} ${C-len}" stroke-dashoffset="${-off}"/>`; off += len; return a; }).join('');
+  return `<div class="card pie"><div class="lb">${+t.slice(5,7)}월 항목별 지출</div><div class="pw">
+    <svg viewBox="0 0 140 140" width="132" height="132"><g transform="rotate(-90 70 70)">${arcs}</g><text x="70" y="66" text-anchor="middle" font-size="11" fill="#67788A">이번 달</text><text x="70" y="84" text-anchor="middle" font-size="15" font-weight="700" fill="#0A1317">${shortAmt(tot)}</text></svg>
+    <div class="pl">${rows.map(r=>`<div><i style="background:${r.col}"></i><span style="${r.unc?'color:var(--warn);font-weight:700':''}">${r.c.e||''} ${esc(r.c.n)}</span><b>${shortAmt(r.v)}</b><em>${Math.round(r.v/tot*100)}%</em></div>`).join('')}</div></div>
+    ${by.unc ? `<div class="s" style="font-size:12px;margin-top:8px">미분류 ${won(by.unc)} · 아래 내역에서 빨간 '미분류'를 눌러 항목을 고를 수 있어요</div>` : ''}</div>`;
+}
 function add(){
   const q = $('q'), p = parse(q.value); if(!p) return toast('금액을 찾지 못했어요. 예: 점심 12000');
   const cat = sel || p.cat || 'unc', row = {id:uuid(), date:p.date || today(), amount:p.amt, memo:p.memo, cat, pay:p.pay || ST.pay};
@@ -358,7 +379,14 @@ document.addEventListener('click', async e => {
   if(c){ sel = sel===c.dataset.cat ? null : c.dataset.cat; render(); $('q').focus(); }
   else if(py){ ST.pay = py.dataset.pay; keep(); render(); }
   else if(ed){ edit = edit===ed.dataset.ed ? null : ed.dataset.ed; render(); }
-  else if(sc){ const [id, cat] = sc.dataset.setcat.split('|'), r = ST.rows.find(x=>x.id===id), qi = ST.q.find(x=>x.id===id); if(!r) return;
+  else if(sc){ const [id, cat] = sc.dataset.setcat.split('|'), r = ST.rows.find(x=>x.id===id), qi = ST.q.find(x=>x.id===id);
+    if(!r || r.imported_at){   // PC 내역(토스 알림·PC 입력·이미 넘어간 핸드폰 입력): PC가 다음 동기화 때 바꾸도록 요청을 남김
+      const h = hist().find(x=>x.id===id); if(!h) return;
+      (ST.catOv ||= {})[id] = cat; if(h.memo) (ST.learn ||= {})[lKey(h.memo)] = cat; edit = null; keep(); render();
+      try{ await api('/rest/v1/expenses', {method:'POST', body:{id:uuid(), date:today(), amount:1, memo:'#cat:'+id, cat, pay:'수정'}, headers:{Prefer:'return=minimal'}});
+        toast(`${catOf(cat).e||''} ${catOf(cat).n}(으)로 바꿨어요 · PC 툴이 열려 있으면 몇 분 안에 반영돼요`); }
+      catch(er){ delete ST.catOv[id]; keep(); render(); toast('바꾸지 못했어요. 다시 시도해 주세요'); }
+      return; }
     r.cat = cat; if(qi) qi.cat = cat; if(r.memo) (ST.learn ||= {})[lKey(r.memo)] = cat; edit = null; keep(); render();
     if(!qi){ try{ await api('/rest/v1/expenses?id=eq.'+id+'&imported_at=is.null', {method:'PATCH', body:{cat}}); }catch(er){ toast('바꾸지 못했어요. 다시 시도해 주세요'); pull(); } } }
   else if(del){ const id = del.dataset.del, r = ST.rows.find(x=>x.id===id); if(!r || !confirm(`"${r.memo || catOf(r.cat).n} ${won(r.amount)}"을 지울까요?`)) return;
