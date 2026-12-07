@@ -273,7 +273,8 @@ function hist(){
           ...ST.rows.filter(r=>!ids.has(r.id) && !dv[r.id]).map(r=>({...r, lock:!!r.imported_at, ph:true, nb:!!(ST.nbOv||{})[r.id]}))];
 }
 const shortAmt = v => v>=10000 ? (v/10000).toFixed(v>=100000?0:1).replace(/\.0$/,'')+'만' : v>=1000 ? Math.round(v/1000)+'천' : String(v);
-let view = ST.view || 'list', vm = null, vday = null;      // 목록/달력, 보고 있는 달, 달력에서 고른 날
+if(!ST.calDef){ ST.view = 'cal'; ST.calDef = 1; }      // 2026-12-08 달력을 기본으로 (한 번만 바꾸고, 그 뒤엔 마지막에 고른 보기 유지)
+let view = ST.view || 'cal', vm = null, vday = view==='cal' ? today() : null;      // 목록/달력, 보고 있는 달, 달력에서 고른 날
 // ---------- 화면 ----------
 let sel = null, edit = null;      // sel: 손으로 고른 카테고리, edit: 카테고리를 바꾸는 중인 내역
 function calc(){
