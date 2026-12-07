@@ -156,6 +156,8 @@ details.hd summary{cursor:pointer}
 .chtip span{display:flex;align-items:center;gap:5px}.chtip i{width:7px;height:7px;border-radius:50%;display:inline-block}.chtip b{font-variant-numeric:tabular-nums}
 .lgd{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:12px;color:var(--sub);margin-top:4px}
 .lgd span{display:flex;align-items:center;gap:5px}.lgd i{width:10px;height:3px;border-radius:2px;display:inline-block}.lgd b{color:var(--text)}
+.pace .pbar{position:relative;height:10px;border-radius:99px;background:#EEF0F3;margin-top:10px;overflow:visible}.pace .pbar i{display:block;height:100%;border-radius:99px;background:var(--accent)}.pace .pbar s{position:absolute;top:-4px;bottom:-4px;width:2px;background:#0A1317;border-radius:2px}
+.top .pace{grid-column:1/-1}
 </style>
 </head>
 <body>
@@ -218,7 +220,8 @@ async function pull(){
       api('/rest/v1/expenses?select=id,date,amount,memo,cat,pay,created_at,imported_at&deleted=is.false&date=gte.'+from+'&order=date.desc,created_at.desc&limit=400')]);
     ST.state = bs && bs[0] ? bs[0].data : null; ST.stateAt = bs && bs[0] ? bs[0].updated_at : null;
     const pend = new Set(ST.q.map(q=>q.id)); ST.rows = [...ST.q.map(q=>({...q, _p:1})), ...(rows||[]).filter(r=>!pend.has(r.id) && !isReq(r))];
-    const pcCat = {}; ((ST.state && ST.state.tx) || []).forEach(x=>pcCat[x.i]=x.c); Object.keys(ST.catOv||{}).forEach(id=>{ if(pcCat[id]===ST.catOv[id]) delete ST.catOv[id]; });   // PC에 반영됐으면 임시 표시를 지움
+    const pcCat = {}; ((ST.state && ST.state.tx) || []).forEach(x=>pcCat[x.i]=x.c); Object.keys(ST.catOv||{}).forEach(id=>{ if(pcCat[id]===ST.catOv[id]) delete ST.catOv[id]; });
+    if(ST.state) Object.keys(ST.delOv||{}).forEach(id=>{ if(!(id in pcCat) && Date.now()-ST.delOv[id]>60000) delete ST.delOv[id]; });   // PC에서 지워졌으면 임시 숨김을 지움   // PC에 반영됐으면 임시 표시를 지움
     lastErr = ''; keep(); render(); flush();
   }catch(e){ lastErr = navigator.onLine===false ? '인터넷이 끊겨 있어요. 입력한 건 저장해 두었다가 연결되면 보내요.' : '서버에서 불러오지 못했어요: ' + (e.msg||e); render(); }
 }
@@ -262,11 +265,11 @@ const cats = () => ((ST.state && ST.state.cats && ST.state.cats.length) ? ST.sta
 const catOf = id => cats().find(c=>c.id===id) || {id:'unc', n:'미분류', e:'❔'};
 
 // ---------- 내역 (PC 도구의 건별 내역 + 아직 안 넘어간 핸드폰 입력) ----------
-const isReq = r => String(r.memo||'').startsWith('#cat:');      // 핸드폰에서 PC 내역 카테고리를 바꾼 요청 줄
+const isReq = r => /^#(cat|del):/.test(String(r.memo||''));      // 핸드폰에서 PC 내역 카테고리를 바꾸거나 지운 요청 줄
 function hist(){
-  const pc = (ST.state && ST.state.tx) || [], ids = new Set(pc.map(x=>x.i)), ov = ST.catOv || {};
+  const dv = ST.delOv || {}, pc = ((ST.state && ST.state.tx) || []).filter(x=>!dv[x.i]), ids = new Set(pc.map(x=>x.i)), ov = ST.catOv || {};
   return [...pc.map(x=>({id:x.i, date:x.d, amount:x.a, memo:x.m, cat:ov[x.i] || x.c, pay:x.p, inc:!!x.t, lock:true, pc:true, ph:!!x.ph, fx:!!x.fx, ovp:!!ov[x.i]})),
-          ...ST.rows.filter(r=>!ids.has(r.id)).map(r=>({...r, lock:!!r.imported_at, ph:true}))];
+          ...ST.rows.filter(r=>!ids.has(r.id) && !dv[r.id]).map(r=>({...r, lock:!!r.imported_at, ph:true}))];
 }
 const shortAmt = v => v>=10000 ? (v/10000).toFixed(v>=100000?0:1).replace(/\.0$/,'')+'만' : v>=1000 ? Math.round(v/1000)+'천' : String(v);
 let view = ST.view || 'list', vm = null, vday = null;      // 목록/달력, 보고 있는 달, 달력에서 고른 날
@@ -280,7 +283,9 @@ function calc(){
   if(!cur) return {cur:false, todayMine:mine, monthMine:sum(ST.rows.filter(r=>r.date.startsWith(mk)))};
   const freeAvail = S.freeAvail - sum(un), todaySpent = (S.day===t ? S.todaySpent : 0) + sum(un.filter(r=>r.date===t));
   const perDay = Math.floor((freeAvail + todaySpent) / remain), byCat = {}; un.forEach(r => byCat[r.cat||'unc'] = (byCat[r.cat||'unc']||0) + r.amount);
-  return {cur:true, perDay, todayLeft: freeAvail>0 ? Math.max(0, perDay - todaySpent) : 0, todaySpent, freeAvail, monthLeft: S.tot - S.used - sum(un), tot:S.tot, remain, byCat};
+  const el = now.getDate(), spent = S.tot - (S.tot - S.used - sum(un)), pace = Math.round(spent/el), plan = Math.floor(S.tot/days);
+  const dd = pace>0 ? el + Math.floor(Math.max(0,freeAvail)/pace) : 99;
+  return {cur:true, spent, pace, plan, days, el, emptyDay: dd<days ? Math.max(el,dd) : null, projLeft: S.tot - pace*days, perDay, todayLeft: freeAvail>0 ? Math.max(0, perDay - todaySpent) : 0, todaySpent, freeAvail, monthLeft: S.tot - S.used - sum(un), tot:S.tot, remain, byCat};
 }
 function render(){
   const app = $('app');
@@ -302,7 +307,7 @@ function render(){
   const p = keepTxt ? parse(keepTxt) : null, g = sel || (p && p.cat) || null;
   const top = C.cur
     ? `<div class="card hl"><div class="lb">오늘 쓸 수 있는 돈</div><div class="v">${won(C.todayLeft)}</div><div class="s">${C.freeAvail>0 ? (C.todaySpent ? `오늘 ${won(C.todaySpent)} 썼어요 · ` : '') + `하루 한도 ${won(C.perDay)}` : '이번 달 자유 지출 예산을 다 썼어요'}</div></div>
-       <div class="card"><div class="lb">이번 달 남은 예산</div><div class="v" style="${C.monthLeft<0?'color:var(--warn)':''}">${won(C.monthLeft)}</div><div class="s">쓴 돈 ${won(C.tot - C.monthLeft)} · 예산 ${won(C.tot)}</div></div>`
+       <div class="card"><div class="lb">이번 달 남은 예산</div><div class="v" style="${C.monthLeft<0?'color:var(--warn)':''}">${won(C.monthLeft)}</div><div class="s">쓴 돈 ${won(C.tot - C.monthLeft)} · 예산 ${won(C.tot)}</div></div>${paceCard(C)}`
     : `<div class="card hl"><div class="lb">오늘 입력한 지출</div><div class="v">${won(C.todayMine)}</div><div class="s">예산은 아직 못 받았어요</div></div>
        <div class="card"><div class="lb">이번 달 입력한 지출</div><div class="v">${won(C.monthMine)}</div><div class="s">핸드폰으로 넣은 것만</div></div>`;
   const chip = (c, cls) => `<button class="chip ${cls}" data-cat="${c.id}">${c.e||''} ${esc(c.n)}</button>`;
@@ -313,7 +318,7 @@ function render(){
   const item = r => { const c = r.inc ? {e:'💰', n:'수입'} : catOf(r.cat), lock = r.lock;
       return `<div class="it"><div class="e">${c.e||'❔'}</div><div class="m"><b class="${r._p?'pend':''}">${esc(r.memo) || esc(c.n)}</b><span ${r.inc?'':`data-ed="${r.id}"`} style="${r.inc?'':'text-decoration:underline dotted'}${r.cat==='unc'&&!r.inc?';color:var(--warn);font-weight:700':''}">${esc(c.n)}${r.pay?' · '+esc(r.pay):''}${r.fx?' · 고정지출':''}${r._p?' · 보내는 중':r.ovp?' · PC에 보내는 중':r.ph?' · 📱':''}</span>
         ${edit===r.id ? `<div class="chips">${cats().map(x=>`<button class="chip ${x.id===r.cat?'on':''}" data-setcat="${r.id}|${x.id}">${x.e||''} ${esc(x.n)}</button>`).join('')}</div>` : ''}</div>
-        <div class="a" style="${r.inc?'color:var(--accent)':''}">${r.inc?'+':'-'}${Math.abs(r.amount).toLocaleString('ko-KR')}</div>${lock ? '' : `<button class="x" data-del="${r.id}" aria-label="지우기">×</button>`}</div>`; };
+        <div class="a" style="${r.inc?'color:var(--accent)':''}">${r.inc?'+':'-'}${Math.abs(r.amount).toLocaleString('ko-KR')}</div>${r.inc || r.fx ? '' : `<button class="x" data-del="${r.id}" aria-label="지우기">×</button>`}</div>`; };
   const dayBlock = d => groups[d] ? `<div class="day"><span>${dl(d)}</span><span>${won(groups[d].filter(r=>!r.inc).reduce((a,r)=>a+r.amount,0))}</span></div>` + groups[d].map(item).join('') : '';
   const calHtml = () => { const y=+vm.slice(0,4), mo=+vm.slice(5), days=new Date(y,mo,0).getDate(), first=new Date(y,mo-1,1).getDay();
     let h = '<div class="cal">' + ['일','월','화','수','목','금','토'].map((d,i)=>`<div class="calh" style="${i===0?'color:var(--warn)':i===6?'color:var(--accent)':''}">${d}</div>`).join('') + '<div></div>'.repeat(first);
@@ -348,6 +353,18 @@ function render(){
   $('reload').onclick = () => { toast('불러오는 중…'); pull(); };
   if($('out')) $('out').onclick = () => { if(ST.q.length && !confirm('아직 못 보낸 입력이 있어요. 그래도 로그아웃할까요?')) return; ST = {email:ST.sess.email, q:[], rows:[], pay:ST.pay}; keep(); render(); };
   if($('catD')) $('catD').ontoggle = e => { ST.open = e.target.open; keep(); };
+}
+// 예산 대비 쓰는 속도: 지금까지 하루 평균 → 이대로면 언제 바닥나는지
+function paceCard(C){
+  if(!C.tot || !C.el) return '';
+  const pct = Math.min(100, C.spent/C.tot*100), tpct = Math.min(100, C.el/C.days*100), over = C.pace > C.plan, m = +today().slice(5,7);
+  const msg = C.freeAvail<=0 ? `<b style="color:var(--warn)">이번 달 자유 지출 예산을 다 썼어요</b>`
+    : C.emptyDay ? `이대로면 <b style="color:var(--warn)">${m}월 ${C.emptyDay}일</b>쯤 바닥나요 · 남은 날은 하루 ${won(C.perDay)}로 줄여야 해요`
+    : `이대로면 월말에 <b style="color:var(--accent)">${won(Math.max(0,C.projLeft))}</b> 남아요`;
+  return `<div class="card pace"><div class="lb">예산 ${won(C.tot)} 중 ${won(C.spent)} 썼어요 (${Math.round(C.spent/C.tot*100)}%)</div>
+    <div class="pbar"><i style="width:${pct}%;${over?'background:var(--warn)':''}"></i><s style="left:${tpct}%"></s></div>
+    <div class="s" style="font-size:12px;margin-top:6px">하루 평균 <b style="${over?'color:var(--warn)':''}">${won(C.pace)}</b>씩 쓰는 중 · 예산대로면 하루 ${won(C.plan)} · 세로선은 오늘(${C.el}/${C.days}일)</div>
+    <div class="s" style="font-size:13px;margin-top:6px">${msg}</div></div>`;
 }
 // 이번 달 항목별 지출 원 차트 (아래 내역 목록과 같은 기준)
 function pieCard(L, t){
@@ -389,7 +406,16 @@ document.addEventListener('click', async e => {
       return; }
     r.cat = cat; if(qi) qi.cat = cat; if(r.memo) (ST.learn ||= {})[lKey(r.memo)] = cat; edit = null; keep(); render();
     if(!qi){ try{ await api('/rest/v1/expenses?id=eq.'+id+'&imported_at=is.null', {method:'PATCH', body:{cat}}); }catch(er){ toast('바꾸지 못했어요. 다시 시도해 주세요'); pull(); } } }
-  else if(del){ const id = del.dataset.del, r = ST.rows.find(x=>x.id===id); if(!r || !confirm(`"${r.memo || catOf(r.cat).n} ${won(r.amount)}"을 지울까요?`)) return;
+  else if(del){ const id = del.dataset.del, r = ST.rows.find(x=>x.id===id);
+    if(!r || r.imported_at){   // PC 내역(토스 알림 자동 기록 등): PC가 다음 동기화 때 지우도록 요청을 남김
+      const h = hist().find(x=>x.id===id); if(!h || !confirm(`"${h.memo || catOf(h.cat).n} ${won(h.amount)}"을 지울까요?
+PC 툴에서도 지워져요.`)) return;
+      (ST.delOv ||= {})[id] = Date.now(); keep(); render();
+      try{ await api('/rest/v1/expenses', {method:'POST', body:{id:uuid(), date:today(), amount:1, memo:'#del:'+id, cat:'unc', pay:'수정'}, headers:{Prefer:'return=minimal'}});
+        toast('지웠어요 · PC 툴에서도 몇 분 안에 지워져요'); }
+      catch(er){ delete ST.delOv[id]; keep(); render(); toast('지우지 못했어요. 다시 시도해 주세요'); }
+      return; }
+    if(!confirm(`"${r.memo || catOf(r.cat).n} ${won(r.amount)}"을 지울까요?`)) return;
     const qi = ST.q.findIndex(x=>x.id===id); ST.rows = ST.rows.filter(x=>x.id!==id); if(qi>=0) ST.q.splice(qi,1); keep(); render();
     if(qi<0){ try{ await api('/rest/v1/expenses?id=eq.'+id+'&imported_at=is.null', {method:'PATCH', body:{deleted:true}}); }catch(er){ toast('지우지 못했어요. 다시 시도해 주세요'); pull(); } } }
 });
