@@ -222,6 +222,7 @@ async function pull(){
     const pend = new Set(ST.q.map(q=>q.id)); ST.rows = [...ST.q.map(q=>({...q, _p:1})), ...(rows||[]).filter(r=>!pend.has(r.id) && !isReq(r))];
     const pcCat = {}; ((ST.state && ST.state.tx) || []).forEach(x=>pcCat[x.i]=x.c); Object.keys(ST.catOv||{}).forEach(id=>{ if(pcCat[id]===ST.catOv[id]) delete ST.catOv[id]; });
     const pcNb = {}; ((ST.state && ST.state.tx) || []).forEach(x=>pcNb[x.i]=!!x.nb); Object.keys(ST.nbOv||{}).forEach(id=>{ if(pcNb[id]===ST.nbOv[id]) delete ST.nbOv[id]; });
+    const pcNm = {}; ((ST.state && ST.state.tx) || []).forEach(x=>pcNm[x.i]=x.m); Object.keys(ST.nmOv||{}).forEach(id=>{ if(pcNm[id]===ST.nmOv[id] || !(id in pcNm)) delete ST.nmOv[id]; });
     if(ST.state) Object.keys(ST.delOv||{}).forEach(id=>{ if(!(id in pcCat) && Date.now()-ST.delOv[id]>60000) delete ST.delOv[id]; });   // PC에서 지워졌으면 임시 숨김을 지움   // PC에 반영됐으면 임시 표시를 지움
     lastErr = ''; keep(); render(); flush();
   }catch(e){ lastErr = navigator.onLine===false ? '인터넷이 끊겨 있어요. 입력한 건 저장해 두었다가 연결되면 보내요.' : '서버에서 불러오지 못했어요: ' + (e.msg||e); render(); }
@@ -266,10 +267,10 @@ const cats = () => ((ST.state && ST.state.cats && ST.state.cats.length) ? ST.sta
 const catOf = id => cats().find(c=>c.id===id) || {id:'unc', n:'미분류', e:'❔'};
 
 // ---------- 내역 (PC 도구의 건별 내역 + 아직 안 넘어간 핸드폰 입력) ----------
-const isReq = r => /^#(cat|del|nb):/.test(String(r.memo||''));      // 핸드폰에서 PC 내역 카테고리를 바꾸거나 지운 요청 줄
+const isReq = r => /^#(cat|del|nb|nm):/.test(String(r.memo||''));      // 핸드폰에서 PC 내역 카테고리를 바꾸거나 지운 요청 줄
 function hist(){
   const dv = ST.delOv || {}, pc = ((ST.state && ST.state.tx) || []).filter(x=>!dv[x.i]), ids = new Set(pc.map(x=>x.i)), ov = ST.catOv || {};
-  return [...pc.map(x=>({id:x.i, date:x.d, amount:x.a, memo:x.m, cat:ov[x.i] || x.c, pay:x.p, inc:!!x.t, lock:true, pc:true, ph:!!x.ph, fx:!!x.fx, ovp:!!ov[x.i], nb:(ST.nbOv||{})[x.i]!=null ? ST.nbOv[x.i] : !!x.nb})),
+  return [...pc.map(x=>({id:x.i, date:x.d, amount:x.a, memo:(ST.nmOv||{})[x.i] || x.m, cat:ov[x.i] || x.c, pay:x.p, inc:!!x.t, lock:true, pc:true, ph:!!x.ph, fx:!!x.fx, ovp:!!ov[x.i], nb:(ST.nbOv||{})[x.i]!=null ? ST.nbOv[x.i] : !!x.nb})),
           ...ST.rows.filter(r=>!ids.has(r.id) && !dv[r.id]).map(r=>({...r, lock:!!r.imported_at, ph:true, nb:!!(ST.nbOv||{})[r.id]}))];
 }
 const shortAmt = v => v>=10000 ? (v/10000).toFixed(v>=100000?0:1).replace(/\.0$/,'')+'만' : v>=1000 ? Math.round(v/1000)+'천' : String(v);
@@ -319,7 +320,7 @@ function render(){
   const groups = {}; HM.forEach(r => (groups[r.date] ||= []).push(r));
   const item = r => { const c = r.inc ? {e:'💰', n:'수입'} : catOf(r.cat), lock = r.lock;
       return `<div class="it"><div class="e">${c.e||'❔'}</div><div class="m"><b class="${r._p?'pend':''}">${esc(r.memo) || esc(c.n)}</b><span ${r.inc?'':`data-ed="${r.id}"`} style="${r.inc?'':'text-decoration:underline dotted'}${r.cat==='unc'&&!r.inc?';color:var(--warn);font-weight:700':''}">${esc(c.n)}${r.pay?' · '+esc(r.pay):''}${r.fx?' · 고정지출':''}${r.nb?' · <span style="color:#B25E00">예산 제외</span>':''}${r._p?' · 보내는 중':r.ovp?' · PC에 보내는 중':r.ph?' · 📱':''}</span>
-        ${edit===r.id ? `<div class="chips">${cats().map(x=>`<button class="chip ${x.id===r.cat?'on':''}" data-setcat="${r.id}|${x.id}">${x.e||''} ${esc(x.n)}</button>`).join('')}</div>${r.fx?'':`<div class="chips" style="padding-top:4px"><button class="chip ${r.nb?'on':''}" data-nb="${r.id}">${r.nb?'✓ 예산 제외 중 · 눌러서 되돌리기':'예산에서 제외 (경조사·비상금 지출)'}</button></div>`}` : ''}</div>
+        ${edit===r.id ? `<div class="chips">${cats().map(x=>`<button class="chip ${x.id===r.cat?'on':''}" data-setcat="${r.id}|${x.id}">${x.e||''} ${esc(x.n)}</button>`).join('')}</div>${r.fx?'':`<div class="chips" style="padding-top:4px"><button class="chip ${r.nb?'on':''}" data-nb="${r.id}">${r.nb?'✓ 예산 제외 중 · 눌러서 되돌리기':'예산에서 제외 (경조사·비상금 지출)'}</button></div>`}<div class="chips" style="padding-top:4px"><button class="chip" data-nm="${r.id}">✏️ 이름 바꾸기</button></div>` : ''}</div>
         <div class="a" style="${r.inc?'color:var(--accent)':''}">${r.inc?'+':'-'}${Math.abs(r.amount).toLocaleString('ko-KR')}</div>${r.inc || r.fx ? '' : `<button class="x" data-del="${r.id}" aria-label="지우기">×</button>`}</div>`; };
   const dayBlock = d => groups[d] ? `<div class="day"><span>${dl(d)}</span><span>${won(groups[d].filter(r=>!r.inc).reduce((a,r)=>a+r.amount,0))}</span></div>` + groups[d].map(item).join('') : '';
   const calHtml = () => { const y=+vm.slice(0,4), mo=+vm.slice(5), days=new Date(y,mo,0).getDate(), first=new Date(y,mo-1,1).getDay();
@@ -408,6 +409,16 @@ document.addEventListener('click', async e => {
       return; }
     r.cat = cat; if(qi) qi.cat = cat; if(r.memo) (ST.learn ||= {})[lKey(r.memo)] = cat; edit = null; keep(); render();
     if(!qi){ try{ await api('/rest/v1/expenses?id=eq.'+id+'&imported_at=is.null', {method:'PATCH', body:{cat}}); }catch(er){ toast('바꾸지 못했어요. 다시 시도해 주세요'); pull(); } } }
+  else if(e.target.closest('[data-nm]')){ const id = e.target.closest('[data-nm]').dataset.nm, h = hist().find(x=>x.id===id); if(!h) return;
+    const nm = (prompt('어떤 이름으로 바꿀까요? (예: 생일 선물)', h.memo||'') || '').trim().slice(0,40); if(!nm || nm===h.memo) return;
+    const r = ST.rows.find(x=>x.id===id), qi = ST.q.find(x=>x.id===id); edit = null;
+    if(r && !r.imported_at){ r.memo = nm; if(qi) qi.memo = nm; keep(); render();
+      if(!qi){ try{ await api('/rest/v1/expenses?id=eq.'+id+'&imported_at=is.null', {method:'PATCH', body:{memo:nm}}); }catch(er){ toast('바꾸지 못했어요. 다시 시도해 주세요'); pull(); } }
+      return toast(`'${nm}'(으)로 바꿨어요`); }
+    (ST.nmOv ||= {})[id] = nm; keep(); render();
+    try{ await api('/rest/v1/expenses', {method:'POST', body:{id:uuid(), date:today(), amount:1, memo:'#nm:'+id+'|'+nm, cat:'unc', pay:'수정'}, headers:{Prefer:'return=minimal'}});
+      toast(`'${nm}'(으)로 바꿨어요 · PC 툴에도 몇 분 안에 반영돼요`); }
+    catch(er){ delete ST.nmOv[id]; keep(); render(); toast('바꾸지 못했어요. 다시 시도해 주세요'); } }
   else if(e.target.closest('[data-nb]')){ const id = e.target.closest('[data-nb]').dataset.nb, h = hist().find(x=>x.id===id); if(!h) return; const on = !h.nb;
     (ST.nbOv ||= {})[id] = on; edit = null; keep(); render();
     try{ await api('/rest/v1/expenses', {method:'POST', body:{id:uuid(), date:today(), amount:1, memo:'#nb:'+id, cat:on?'1':'0', pay:'수정'}, headers:{Prefer:'return=minimal'}});
